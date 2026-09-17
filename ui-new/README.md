@@ -28,9 +28,16 @@ error toast.
 
 ## Architecture
 
-```
-Browser SPA  --Connect (same-origin)-->  Rust bridge  --REST-->  UC Java server
-             <--Set-Cookie propagated--               <--------
+```mermaid
+flowchart LR
+    browser["Browser<br/>React SPA"]
+    web["Web server<br/>Vite development / Nginx production"]
+    bridge["Rust bridge<br/>axum + Connect RPC"]
+    uc["Unity Catalog<br/>Java REST server"]
+
+    browser <-->|"SPA assets, Connect RPCs, and Set-Cookie"| web
+    web <-->|"Proxy /uc.v1.*, /config, and /healthz"| bridge
+    bridge <-->|"Unity Catalog REST API<br/>Cookie and Authorization forwarding"| uc
 ```
 
 The browser reaches the SPA and the bridge through one origin (Vite in
@@ -250,6 +257,7 @@ build.
 | `GOOGLE_CLIENT_ID` | _(empty)_ | Google OAuth client ID, ending in `.apps.googleusercontent.com`; enables the Google sign-in button. Blank (empty or whitespace only) leaves it off. An ID not in the usual `<number>-<id>.apps.googleusercontent.com` shape is used with a startup warning |
 | `OKTA_AUTH_ENABLED` | `false` | Advertise Okta as enabled |
 | `KEYCLOAK_AUTH_ENABLED` | `false` | Advertise Keycloak as enabled |
+| `UI_RPC_VALIDATION_ENABLED` | `false` | Validate SPA RPC requests before sending them to the bridge |
 | `ALLOWED_ORIGINS` | _(empty)_ | Extra CORS origins (comma-separated, each must exactly match the browser's serialized `Origin`—no trailing slash or explicit default port; other entries are logged and skipped); empty = same-origin only |
 
 The `*_ENABLED` variables accept `true`/`false`, `1`/`0`, `yes`/`no`, or

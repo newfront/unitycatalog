@@ -19,6 +19,8 @@ pub struct Config {
     pub google_client_id: String,
     pub okta_enabled: bool,
     pub keycloak_enabled: bool,
+    /// Whether the SPA validates RPC requests before sending them to the bridge.
+    pub rpc_validation_enabled: bool,
     /// Extra CORS origins to allow. Empty means same-origin proxying only.
     pub allowed_origins: Vec<String>,
 }
@@ -156,6 +158,7 @@ impl Config {
             google_client_id: env_google_client_id(env, "GOOGLE_CLIENT_ID")?,
             okta_enabled: env_bool(env, "OKTA_AUTH_ENABLED", false)?,
             keycloak_enabled: env_bool(env, "KEYCLOAK_AUTH_ENABLED", false)?,
+            rpc_validation_enabled: env_bool(env, "UI_RPC_VALIDATION_ENABLED", false)?,
             allowed_origins,
         })
     }
@@ -169,13 +172,14 @@ mod tests {
     use super::{parse_bool, parse_port, Config};
     use crate::test_logs;
 
-    const KEYS: [&str; 7] = [
+    const KEYS: [&str; 8] = [
         "PORT",
         "UC_SERVER",
         "UI_AUTH_ENABLED",
         "GOOGLE_CLIENT_ID",
         "OKTA_AUTH_ENABLED",
         "KEYCLOAK_AUTH_ENABLED",
+        "UI_RPC_VALIDATION_ENABLED",
         "ALLOWED_ORIGINS",
     ];
 
@@ -199,6 +203,7 @@ mod tests {
             google_client_id: String::new(),
             okta_enabled: false,
             keycloak_enabled: false,
+            rpc_validation_enabled: false,
             allowed_origins: Vec::new(),
         }
     }
@@ -219,6 +224,7 @@ mod tests {
             ("GOOGLE_CLIENT_ID", GOOGLE_CLIENT_ID),
             ("OKTA_AUTH_ENABLED", "1"),
             ("KEYCLOAK_AUTH_ENABLED", "on"),
+            ("UI_RPC_VALIDATION_ENABLED", "yes"),
             ("ALLOWED_ORIGINS", "https://a.example, ,https://b.example"),
         ]);
         assert_eq!(
@@ -230,6 +236,7 @@ mod tests {
                 google_client_id: GOOGLE_CLIENT_ID.to_string(),
                 okta_enabled: true,
                 keycloak_enabled: true,
+                rpc_validation_enabled: true,
                 allowed_origins: vec![
                     "https://a.example".to_string(),
                     "https://b.example".to_string()
@@ -256,6 +263,11 @@ mod tests {
                 "KEYCLOAK_AUTH_ENABLED",
                 "2",
                 not_a_bool("KEYCLOAK_AUTH_ENABLED"),
+            ),
+            (
+                "UI_RPC_VALIDATION_ENABLED",
+                "maybe",
+                not_a_bool("UI_RPC_VALIDATION_ENABLED"),
             ),
         ];
         for (key, value, error) in cases {

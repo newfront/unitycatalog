@@ -1,9 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 
 // AppConfig is the runtime config the Rust bridge exposes to the SPA at GET
-// /config. It is the runtime equivalent of the current ui's build-time
-// REACT_APP_*_AUTH_ENABLED flags: the SPA learns whether auth is enabled and
-// which providers to render without an image rebuild.
+// /config. The SPA learns which auth providers and optional client features are
+// enabled without an image rebuild.
 export type AppConfig = {
   // authEnabled gates the whole login flow. When false the SPA renders the app
   // directly (the bridge proxies UC without requiring a session cookie).
@@ -12,6 +11,9 @@ export type AppConfig = {
   googleClientId: string;
   oktaEnabled: boolean;
   keycloakEnabled: boolean;
+  features: {
+    rpcRequestValidation: boolean;
+  };
 };
 
 const EMPTY: AppConfig = {
@@ -19,9 +21,33 @@ const EMPTY: AppConfig = {
   googleClientId: "",
   oktaEnabled: false,
   keycloakEnabled: false,
+  features: {
+    rpcRequestValidation: false,
+  },
 };
 
 export const APP_CONFIG_QUERY_KEY = ["app-config"] as const;
+
+let current = EMPTY;
+
+export function isRpcRequestValidationEnabled(): boolean {
+  return current.features.rpcRequestValidation;
+}
+
+async function loadAppConfig(): Promise<AppConfig> {
+  try {
+    const res = await fetch("/config");
+    if (!res.ok) return (current = EMPTY);
+    const config = (await res.json()) as Partial<AppConfig>;
+    return (current = {
+      ...EMPTY,
+      ...config,
+      features: { ...EMPTY.features, ...config.features },
+    });
+  } catch {
+    return (current = EMPTY);
+  }
+}
 
 // useAppConfig fetches the bridge's runtime SPA config once. It never throws — a
 // missing/erroring endpoint yields auth-disabled defaults so the SPA still loads.
@@ -29,14 +55,6 @@ export function useAppConfig() {
   return useQuery({
     queryKey: APP_CONFIG_QUERY_KEY,
     staleTime: Infinity,
-    queryFn: async (): Promise<AppConfig> => {
-      try {
-        const res = await fetch("/config");
-        if (!res.ok) return EMPTY;
-        return { ...EMPTY, ...((await res.json()) as Partial<AppConfig>) };
-      } catch {
-        return EMPTY;
-      }
-    },
+    queryFn: loadAppConfig,
   });
 }

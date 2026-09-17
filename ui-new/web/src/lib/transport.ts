@@ -2,7 +2,9 @@ import { createClient, type Interceptor } from "@connectrpc/connect";
 import { createConnectTransport } from "@connectrpc/connect-web";
 import { addStaticKeyToTransport } from "@connectrpc/connect-query";
 import { UnityProxyService } from "@/gen/uc/v1/proxy_pb";
+import { isRpcRequestValidationEnabled } from "@/lib/appConfig";
 import { getToken } from "@/lib/session";
+import { createRequestValidationInterceptor } from "@/lib/validation";
 
 // Same-origin baseUrl: Vite, or the web server hosting the built SPA, proxies
 // /uc.v1.* to the Rust bridge. The browser sends the auth cookie, which the
@@ -21,10 +23,14 @@ const authInterceptor: Interceptor = (next) => async (request) => {
   return next(request);
 };
 
+const requestValidationInterceptor = createRequestValidationInterceptor(
+  isRpcRequestValidationEnabled,
+);
+
 export const transport = addStaticKeyToTransport(
   createConnectTransport({
     baseUrl: import.meta.env.VITE_API_BASE ?? "/",
-    interceptors: [authInterceptor],
+    interceptors: [requestValidationInterceptor, authInterceptor],
     fetch: (input, init) =>
       globalThis.fetch(input, { ...init, credentials: "include" }),
   }),

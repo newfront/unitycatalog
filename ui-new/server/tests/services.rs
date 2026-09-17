@@ -21,6 +21,7 @@ fn test_state(uc_server: String) -> AppState {
             google_client_id: String::new(),
             okta_enabled: false,
             keycloak_enabled: false,
+            rpc_validation_enabled: false,
             allowed_origins: vec![],
         }),
         upstream_timeout: UPSTREAM_TIMEOUT,
