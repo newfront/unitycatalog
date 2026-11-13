@@ -473,6 +473,7 @@ describe("domain mutation hooks", () => {
   type ParentHooks = ReturnType<typeof useParentHooks>;
   type ParentCase = {
     parent: string;
+    // Renames when given a new name; otherwise edits only the comment.
     update: (hooks: ParentHooks, newName?: string) => Promise<unknown>;
     remove: (hooks: ParentHooks) => Promise<unknown>;
     descendants: DescMethodUnary[];
@@ -495,7 +496,10 @@ describe("domain mutation hooks", () => {
     {
       parent: "catalog",
       update: (h, newName) =>
-        h.updateCatalog.mutateAsync({ catalog: { name: "old" }, newName }),
+        h.updateCatalog.mutateAsync({
+          catalog: { name: "old" },
+          ...(newName ? { newName } : { comment: "edited" }),
+        }),
       remove: (h) =>
         h.deleteCatalog.mutateAsync({ catalog: { name: "old" }, force: true }),
       descendants: [
@@ -514,7 +518,7 @@ describe("domain mutation hooks", () => {
       update: (h, newName) =>
         h.updateSchema.mutateAsync({
           schema: { catalogName: "main", name: "old" },
-          newName,
+          ...(newName ? { newName } : { comment: "edited" }),
         }),
       remove: (h) =>
         h.deleteSchema.mutateAsync({
@@ -535,7 +539,10 @@ describe("domain mutation hooks", () => {
     {
       parent: "model",
       update: (h, newName) =>
-        h.updateModel.mutateAsync({ model: object, newName }),
+        h.updateModel.mutateAsync({
+          model: object,
+          ...(newName ? { newName } : { comment: "edited" }),
+        }),
       remove: (h) => h.deleteModel.mutateAsync({ model: object }),
       descendants: [
         ModelService.method.listModelVersions,
